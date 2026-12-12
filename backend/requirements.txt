@@ -13,9 +13,12 @@ python-dotenv==1.0.0
 
 # Trading Bot Dependencies (기존 requirements.txt와 동일)
 pyupbit==0.2.35
+pybithumb
 pandas==2.1.4
 numpy==1.26.3
 scikit-learn==1.3.2
+xgboost==2.0.3
+ta==0.11.0
 
 # Database
 
@@ -23,7 +26,6 @@ scikit-learn==1.3.2
 # Authentication
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
-python-multipart==0.0.6
 
 # Logging
 python-json-logger==2.0.7
