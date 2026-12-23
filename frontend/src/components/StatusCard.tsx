@@ -1,86 +1,59 @@
-/**
- * Status Card Component
- * 봇 상태 및 주요 메트릭 표시
- */
-
 interface StatusCardProps {
   status: any;
-  positions: any[];
 }
 
-export default function StatusCard({ status, positions }: StatusCardProps) {
+export default function StatusCard({ status }: StatusCardProps) {
   if (!status) {
-    return <div className="card">Loading...</div>;
+    return (
+      <section className="panel">
+        <p className="empty-desc">봇 상태 불러오는 중…</p>
+      </section>
+    );
   }
 
   return (
-    <div className="card status-card">
-      <h2>📊 봇 상태</h2>
+    <section className="panel" aria-labelledby="status-heading">
+      <div className="panel-head">
+        <h2 id="status-heading" className="panel-title ts-title">운용 상태</h2>
+        <span className="panel-subtitle tabular">{status.strategy_version}</span>
+      </div>
 
-      <div className="metrics-grid">
-        <div className="metric">
-          <span className="label">상태</span>
-          <span className={`value ${status.is_running ? 'running' : 'stopped'}`}>
-            {status.halt_state?.reason || status.lifecycle}
-          </span>
+      <div className="kv-grid">
+        <div className="kv-item">
+          <span className="kv-label">라이프사이클</span>
+          <span className="kv-value">{status.halt_state?.reason || status.lifecycle}</span>
         </div>
 
-        <div className="metric">
-          <span className="label">시장 레짐</span>
-          <span className="value">{status.regime}</span>
+        <div className="kv-item">
+          <span className="kv-label">시장 레짐</span>
+          <span className="kv-value">{status.regime}</span>
         </div>
 
-        <div className="metric">
-          <span className="label">총 거래 수</span>
-          <span className="value">{status.total_trades}</span>
+        <div className="kv-item">
+          <span className="kv-label">세션 거래</span>
+          <span className="kv-value tabular">{status.session_trades ?? 0}건</span>
         </div>
 
-        <div className="metric">
-          <span className="label">승률</span>
-          <span className="value">{status.win_rate.toFixed(1)}%</span>
-        </div>
-
-        <div className="metric">
-          <span className="label">평균 수익률</span>
-          <span className="value">{status.avg_profit_pct.toFixed(2)}%</span>
-        </div>
-
-        <div className="metric">
-          <span className="label">전략 버전</span>
-          <span className="value">{status.strategy_version}</span>
+        <div className="kv-item">
+          <span className="kv-label">ML 필터</span>
+          <span className="kv-value">{status.model_enabled ? '활성' : '비활성'}</span>
         </div>
       </div>
 
-      {/* Active Positions */}
-      {positions && positions.length > 0 && (
-        <div className="positions">
-          <h3>💼 현재 포지션 ({positions.length})</h3>
-          {positions.map((pos: any) => (
-            <div key={pos.ticker} className="position-item">
-              <div className="position-header">
-                <strong>{pos.ticker}</strong>
-                <span className={pos.profit_rate > 0 ? 'profit' : 'loss'}>
-                  {pos.profit_pct > 0 ? '+' : ''}{pos.profit_pct?.toFixed(2) ?? '—'}%
-                </span>
-              </div>
-              <div className="position-details">
-                <span>진입가: {pos.entry_price.toLocaleString()} 원</span>
-                <span>현재가: {pos.current_price?.toLocaleString() || 'N/A'} 원</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Active Tickers */}
-      <div className="active-tickers">
-        <h3>🎯 감시 중</h3>
-        <div className="ticker-list">
-          {status.tickers.map((ticker: string) => (
-            <span key={ticker} className="ticker-badge">{ticker}</span>
-          ))}
-        </div>
+      <div className="watchlist-block">
+        <p className="watchlist-label">감시 종목 ({status.tickers?.length ?? 0})</p>
+        {status.tickers && status.tickers.length > 0 ? (
+          <div className="ticker-chips">
+            {status.tickers.map((ticker: string) => (
+              <span key={ticker} className="ticker-chip">
+                {ticker}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="stage-note">지정된 감시 종목이 없습니다. 후보 스캔에서 추가할 수 있습니다.</p>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

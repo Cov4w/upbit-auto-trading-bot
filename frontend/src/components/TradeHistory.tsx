@@ -1,10 +1,6 @@
-/**
- * Trade History Component
- * 거래 내역 테이블
- */
-
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../api/client';
 
 export default function TradeHistory() {
@@ -12,91 +8,107 @@ export default function TradeHistory() {
 
   const { data: historyData, isLoading } = useQuery({
     queryKey: ['tradeHistory', page],
-    queryFn: async () => {
-      const res = await api.data.getHistory(page, 10, 'closed');
-      return res.data;
-    },
+    queryFn: async () => (await api.data.getHistory(page, 10, 'closed')).data,
   });
-
-  if (isLoading) {
-    return (
-      <div className="card">
-        <h2>📜 Trade History</h2>
-        <p>Loading...</p>
-      </div>
-    );
-  }
 
   const trades = historyData?.trades || [];
   const total = historyData?.total || 0;
+  const totalPages = Math.max(1, Math.ceil(total / 10));
 
   return (
-    <div className="card trade-history">
-      <h2>📜 Trade History</h2>
+    <section className="panel" aria-labelledby="history-heading">
+      <div className="panel-head">
+        <h2 id="history-heading" className="panel-title ts-title">종결 거래 내역</h2>
+        <span className="panel-subtitle tabular">총 {total}건</span>
+      </div>
 
-      {trades.length === 0 ? (
-        <p className="empty-state">No trades yet. Start the bot to begin trading!</p>
+      {isLoading ? (
+        <div className="empty-block">
+          <p className="empty-desc">거래 내역 불러오는 중…</p>
+        </div>
+      ) : trades.length === 0 ? (
+        <div className="empty-block">
+          <p className="empty-title">종결된 거래 내역이 없습니다</p>
+          <p className="empty-desc">포지션이 청산되면 진입가·청산가·순수익률이 이곳에 기록됩니다.</p>
+        </div>
       ) : (
         <>
-          <div className="table-container">
-            <table className="trade-table">
+          <div className="table-scroll">
+            <table className="data-table tabular">
               <thead>
                 <tr>
-                  <th>Ticker</th>
-                  <th>Entry</th>
-                  <th>Exit</th>
-                  <th>P/L</th>
-                  <th>Result</th>
+                  <th>종목</th>
+                  <th className="num">진입가</th>
+                  <th className="num">청산가</th>
+                  <th className="num">수익률</th>
+                  <th className="num">결과</th>
                 </tr>
               </thead>
               <tbody>
-                {trades.map((trade: any) => (
-                  <tr key={trade.id}>
-                    <td><strong>{trade.ticker}</strong></td>
-                    <td>{trade.entry_price.toLocaleString()}</td>
-                    <td>{trade.exit_price?.toLocaleString() || 'N/A'}</td>
-                    <td className={trade.profit_rate && trade.profit_rate > 0 ? 'profit' : 'loss'}>
-                      {trade.profit_rate != null
-                        ? `${trade.profit_rate > 0 ? '+' : ''}${(trade.profit_rate * 100).toFixed(2)}%`
-                        : 'N/A'}
-                    </td>
-                    <td>
-                      {trade.is_profitable !== null ? (
-                        <span className={`badge ${trade.is_profitable ? 'badge-success' : 'badge-danger'}`}>
-                          {trade.is_profitable ? '✅ Win' : '❌ Loss'}
-                        </span>
-                      ) : (
-                        <span className="badge badge-secondary">-</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {trades.map((trade: any) => {
+                  const pnlCls =
+                    trade.profit_rate != null && trade.profit_rate > 0
+                      ? 'val-positive'
+                      : trade.profit_rate != null && trade.profit_rate < 0
+                      ? 'val-negative'
+                      : '';
+                  return (
+                    <tr key={trade.id}>
+                      <td>
+                        <strong>{trade.ticker}</strong>
+                      </td>
+                      <td className="num">{Number(trade.entry_price).toLocaleString('ko-KR')} 원</td>
+                      <td className="num">
+                        {trade.exit_price != null
+                          ? `${Number(trade.exit_price).toLocaleString('ko-KR')} 원`
+                          : '—'}
+                      </td>
+                      <td className={`num ${pnlCls}`}>
+                        {trade.profit_rate != null
+                          ? `${trade.profit_rate > 0 ? '+' : ''}${(trade.profit_rate * 100).toFixed(2)}%`
+                          : '—'}
+                      </td>
+                      <td className="num">
+                        {trade.is_profitable === null ? (
+                          '—'
+                        ) : (
+                          <span className={trade.is_profitable ? 'val-positive' : 'val-negative'}>
+                            {trade.is_profitable ? '수익' : '손실'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
-          {/* Pagination */}
-          <div className="pagination">
+          <div className="pager">
             <button
-              className="btn btn-sm"
+              type="button"
+              className="btn-secondary btn-sm"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
             >
-              ← Prev
+              <ChevronLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+              이전
             </button>
-            <span className="page-info">
-              Page {page} of {Math.ceil(total / 10)}
+            <span className="tabular">
+              {page} / {totalPages} 페이지
             </span>
             <button
-              className="btn btn-sm"
+              type="button"
+              className="btn-secondary btn-sm"
               onClick={() => setPage((p) => p + 1)}
-              disabled={page >= Math.ceil(total / 10)}
+              disabled={page >= totalPages}
             >
-              Next →
+              다음
+              <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }

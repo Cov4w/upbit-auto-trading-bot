@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import '../styles/login.css';
 
 const allowRegistration = import.meta.env.VITE_ALLOW_PUBLIC_REGISTRATION === 'true';
+
 const Login: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
@@ -26,7 +27,7 @@ const Login: React.FC = () => {
         await register(username, email, password, fullName || undefined);
       }
     } catch (err: any) {
-      setError(err.message || 'Authentication failed');
+      setError(err.message || '인증에 실패했습니다.');
     } finally {
       setLoading(false);
     }
@@ -38,34 +39,45 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="login-container">
-      <div className="login-card">
+    <main className="login-container">
+      <section className="login-card" aria-labelledby="login-heading">
         <div className="login-header">
-          <h1>🤖 Trading Bot</h1>
-          <p>Self-Evolving Trading System</p>
+          <h1 id="login-heading" className="ts-title">Upbit Auto Trading</h1>
+          <p>Stage A 자동매매 운용 콘솔</p>
         </div>
 
-        <div className="login-tabs">
-          <button
-            className={`tab ${isLogin ? 'active' : ''}`}
-            onClick={() => setIsLogin(true)}
-          >
-            Login
-          </button>
-          <button
-            hidden={!allowRegistration}
-            className={`tab ${!isLogin ? 'active' : ''}`}
-            onClick={() => setIsLogin(false)}
-          >
-            Register
-          </button>
-        </div>
+        {allowRegistration && (
+          <div className="login-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isLogin}
+              className={`tab ${isLogin ? 'active' : ''}`}
+              onClick={() => setIsLogin(true)}
+            >
+              로그인
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isLogin}
+              className={`tab ${!isLogin ? 'active' : ''}`}
+              onClick={() => setIsLogin(false)}
+            >
+              회원가입
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="login-form">
-          {error && <div className="error-message">{error}</div>}
+          {error && (
+            <div className="error-message" role="alert">
+              {error}
+            </div>
+          )}
 
           <div className="form-group">
-            <label htmlFor="username">Username</label>
+            <label htmlFor="username">아이디</label>
             <input
               type="text"
               id="username"
@@ -73,14 +85,14 @@ const Login: React.FC = () => {
               onChange={(e) => setUsername(e.target.value)}
               required
               autoComplete="username"
-              placeholder="Enter username"
+              placeholder="관리자 아이디 입력"
             />
           </div>
 
           {!isLogin && (
             <>
               <div className="form-group">
-                <label htmlFor="email">Email</label>
+                <label htmlFor="email">이메일</label>
                 <input
                   type="email"
                   id="email"
@@ -88,26 +100,26 @@ const Login: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  placeholder="Enter email"
+                  placeholder="name@example.com"
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="fullName">Full Name (Optional)</label>
+                <label htmlFor="fullName">이름 (선택)</label>
                 <input
                   type="text"
                   id="fullName"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   autoComplete="name"
-                  placeholder="Enter full name"
+                  placeholder="이름 입력"
                 />
               </div>
             </>
           )}
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">비밀번호</label>
             <input
               type="password"
               id="password"
@@ -115,35 +127,37 @@ const Login: React.FC = () => {
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete={isLogin ? 'current-password' : 'new-password'}
-              placeholder="Enter password"
+              placeholder="비밀번호 입력"
               minLength={6}
             />
           </div>
 
           <button type="submit" className="submit-button" disabled={loading}>
-            {loading ? 'Processing...' : isLogin ? 'Login' : 'Register'}
+            {loading ? '확인 중…' : isLogin ? '로그인' : '계정 생성'}
           </button>
         </form>
 
-        <div hidden={!allowRegistration} className="login-footer">
-          {isLogin ? (
-            <p>
-              Don't have an account?{' '}
-              <button onClick={toggleMode} className="link-button">
-                Register here
-              </button>
-            </p>
-          ) : (
-            <p>
-              Already have an account?{' '}
-              <button onClick={toggleMode} className="link-button">
-                Login here
-              </button>
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+        {allowRegistration && (
+          <div className="login-footer">
+            {isLogin ? (
+              <p>
+                계정이 없으신가요?{' '}
+                <button type="button" onClick={toggleMode} className="link-button">
+                  회원가입
+                </button>
+              </p>
+            ) : (
+              <p>
+                이미 계정이 있으신가요?{' '}
+                <button type="button" onClick={toggleMode} className="link-button">
+                  로그인
+                </button>
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+    </main>
   );
 };
 

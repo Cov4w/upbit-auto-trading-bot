@@ -1,95 +1,67 @@
-/**
- * Control Panel Component
- * 봇 제어
- */
+import { Play, RefreshCw, Square } from 'lucide-react';
 
 interface ControlPanelProps {
   locked: boolean;
   isRunning: boolean;
+  isStarting?: boolean;
+  isStopping?: boolean;
+  isRefreshing?: boolean;
   onStart: () => void;
   onStop: () => void;
   onUpdateRecommendations: () => void;
-  onRetrain: () => void;
-  balance: any;
 }
 
 export default function ControlPanel({
-  locked, isRunning,
+  locked,
+  isRunning,
+  isStarting = false,
+  isStopping = false,
+  isRefreshing = false,
   onStart,
   onStop,
   onUpdateRecommendations,
-  onRetrain,
-  balance,
 }: ControlPanelProps) {
   return (
-    <div className="card control-panel">
-      <h2>⚙️ 제어 센터</h2>
+    <section className="panel" aria-labelledby="control-heading">
+      <div className="panel-head">
+        <h2 id="control-heading" className="panel-title ts-title">운용 제어</h2>
+        <span className="panel-subtitle">1시간봉 돌파 · 단일 전략</span>
+      </div>
 
-      {/* Balance Info */}
-      {balance && (
-        <div className="balance-info">
-          <div className="balance-item">
-            <span className="label">사용 가능 KRW</span>
-            <span className="value">{balance.krw_balance?.toLocaleString() || 0} 원</span>
-          </div>
-          <div className="balance-item">
-            <span className="label">총 자산</span>
-            <span className="value">{balance.total_value?.toLocaleString() || 0} 원</span>
-          </div>
-
-          {/* Profit Display */}
-          {balance.initial_balance && (
-            <>
-              <div className="balance-item">
-                <span className="label">원금</span>
-                <span className="value">{balance.initial_balance?.toLocaleString() || 0} 원</span>
-              </div>
-              <div className="balance-item profit-item">
-                <span className="label">수익/손실</span>
-                <span className={`value ${balance.profit_rate >= 0 ? 'profit' : 'loss'}`}>
-                  {balance.profit_rate >= 0 ? '+' : ''}{balance.profit_amount?.toLocaleString() || 0} 원
-                  <span className="profit-rate">
-                    ({balance.profit_rate >= 0 ? '+' : ''}{balance.profit_rate?.toFixed(2) || 0}%)
-                  </span>
-                </span>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Control Buttons */}
-      <div className="control-buttons">
+      <div className="control-actions">
         <button
-          className={`btn ${isRunning ? 'btn-secondary' : 'btn-primary'}`}
+          type="button"
+          className="ts-button"
           onClick={onStart}
-          disabled={isRunning || locked}
+          disabled={isRunning || locked || isStarting}
         >
-          ▶️ 봇 시작
+          <Play size={15} strokeWidth={1.8} aria-hidden="true" />
+          {isStarting ? '시작 중…' : '봇 시작'}
         </button>
 
         <button
-          className={`btn ${!isRunning ? 'btn-secondary' : 'btn-danger'}`}
+          type="button"
+          className={`ts-button ${isRunning ? 'is-danger' : ''}`}
           onClick={onStop}
-          disabled={!isRunning}
+          disabled={!isRunning || isStopping}
         >
-          ⏸️ 봇 중지
-        </button>
-
-        <button
-          className="btn btn-info"
-          disabled={!isRunning} onClick={onUpdateRecommendations}
-        >
-          🔄 추천 업데이트
-        </button>
-
-        <button
-          className="btn btn-warning"
-          disabled onClick={onRetrain}
-        >
-          🎓 AI 재학습
+          <Square size={14} strokeWidth={1.8} aria-hidden="true" />
+          {isStopping ? '중지 중…' : '봇 중지'}
         </button>
       </div>
-    </div>
+
+      <div className="control-secondary-row">
+        <button
+          type="button"
+          className="btn-secondary btn-sm"
+          disabled={!isRunning || isRefreshing}
+          onClick={onUpdateRecommendations}
+        >
+          <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
+          {isRefreshing ? '스캔 요청 중…' : '후보 종목 새로고침'}
+        </button>
+        <p className="stage-note">ML 재학습·Kelly는 Stage A에서 비활성</p>
+      </div>
+    </section>
   );
 }
