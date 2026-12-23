@@ -1,82 +1,85 @@
-/**
- * Current Positions Component
- * 현재 보유 포지션 상세 정보
- */
-
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/client';
 
 export default function CurrentPositions() {
   const { data: positionsData } = useQuery({
     queryKey: ['positions'],
-    queryFn: async () => {
-      const res = await api.data.getPositions();
-      return res.data.data;
-    },
+    queryFn: async () => (await api.data.getPositions()).data.data,
     refetchInterval: 5000,
   });
 
   const positions = positionsData?.positions || [];
 
   return (
-    <div className="card current-positions">
-      <h2>💼 Current Positions</h2>
+    <section className="panel" aria-labelledby="positions-heading">
+      <div className="panel-head">
+        <h2 id="positions-heading" className="panel-title ts-title">보유 포지션</h2>
+        <span className="panel-subtitle tabular">{positions.length} / 3 종목</span>
+      </div>
 
       {positions.length === 0 ? (
-        <div className="empty-state">
-          <p>✅ No open positions</p>
-          <p className="hint">The bot will automatically open positions when it finds good opportunities.</p>
+        <div className="empty-block">
+          <p className="empty-title">보유 중인 포지션이 없습니다</p>
+          <p className="empty-desc">
+            BTC 상승 레짐과 1시간봉 24시간 고가 돌파 조건이 충족되면 자동으로 진입합니다.
+          </p>
         </div>
       ) : (
-        <div className="positions-grid">
-          {positions.map((pos: any) => {
-            const profitClass = pos.profit_rate > 0 ? 'profit' : 'loss';
-            const entryTime = new Date(pos.entry_time);
-            const duration = Math.floor((Date.now() - entryTime.getTime()) / 1000 / 60);
+        <div className="table-scroll">
+          <table className="data-table tabular">
+            <thead>
+              <tr>
+                <th>종목</th>
+                <th className="num">진입가</th>
+                <th className="num">현재가</th>
+                <th className="num">수량</th>
+                <th className="num">평가손익</th>
+                <th className="num">보유 시간</th>
+              </tr>
+            </thead>
+            <tbody>
+              {positions.map((pos: any) => {
+                const entryTime = new Date(pos.entry_time);
+                const duration = Math.max(
+                  0,
+                  Math.floor((Date.now() - entryTime.getTime()) / 1000 / 60)
+                );
+                const pnlCls =
+                  pos.profit_rate > 0
+                    ? 'val-positive'
+                    : pos.profit_rate < 0
+                    ? 'val-negative'
+                    : '';
 
-            return (
-              <div key={pos.ticker} className={`position-card ${profitClass}`}>
-                <div className="position-header">
-                  <h3>{pos.ticker}</h3>
-                  <span className={`profit-badge ${profitClass}`}>
-                    {pos.profit_pct > 0 ? '+' : ''}{pos.profit_pct?.toFixed(2) ?? '—'}%
-                  </span>
-                </div>
-
-                <div className="position-details">
-                  <div className="detail-row">
-                    <span className="label">Entry Price</span>
-                    <span className="value">{pos.entry_price.toLocaleString()} KRW</span>
-                  </div>
-                  <div className="detail-row">
-                    <span className="label">Current Price</span>
-                    <span className="value">{pos.current_price?.toLocaleString() || 'N/A'} KRW</span>
-                  </div>
-                  <div className="detail-row">
-                    <span className="label">Amount</span>
-                    <span className="value">{pos.amount.toFixed(6)}</span>
-                  </div>
-                  <div className="detail-row">
-                    <span className="label">Holding Time</span>
-                    <span className="value">
-                      {duration < 60 ? `${duration}m` : `${Math.floor(duration / 60)}h ${duration % 60}m`}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="position-progress">
-                  <div className="progress-bar">
-                    <div
-                      className={`progress-fill ${profitClass}`}
-                      style={{ width: `${Math.min(Math.abs(pos.profit_pct) * 5, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                return (
+                  <tr key={pos.ticker}>
+                    <td>
+                      <strong>{pos.ticker}</strong>
+                    </td>
+                    <td className="num">{Number(pos.entry_price).toLocaleString('ko-KR')} 원</td>
+                    <td className="num">
+                      {pos.current_price != null
+                        ? `${Number(pos.current_price).toLocaleString('ko-KR')} 원`
+                        : '—'}
+                    </td>
+                    <td className="num">{Number(pos.amount).toFixed(6)}</td>
+                    <td className={`num ${pnlCls}`}>
+                      {pos.profit_pct != null
+                        ? `${pos.profit_pct > 0 ? '+' : ''}${Number(pos.profit_pct).toFixed(2)}%`
+                        : '—'}
+                    </td>
+                    <td className="num">
+                      {duration < 60
+                        ? `${duration}분`
+                        : `${Math.floor(duration / 60)}시간 ${duration % 60}분`}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
-    </div>
+    </section>
   );
 }

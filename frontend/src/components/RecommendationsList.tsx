@@ -1,9 +1,5 @@
-/**
- * Recommendations List Component
- * AI 추천 코인 목록
- */
-
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Minus, Plus } from 'lucide-react';
 import api from '../api/client';
 
 interface RecommendationsListProps {
@@ -26,78 +22,80 @@ export default function RecommendationsList({
     },
   });
 
-  const handleToggle = (ticker: string) => {
-    toggleTickerMutation.mutate(ticker);
-  };
-
   return (
-    <div className="card recommendations-list">
-      <div className="card-header-with-status">
-        <h2>🎯 AI Recommendations</h2>
-        {isUpdating && (
-          <div className="updating-badge">
-            <span className="spinner"></span>
-            <span>Analyzing...</span>
-          </div>
-        )}
+    <section className="panel" aria-labelledby="recs-heading">
+      <div className="panel-head">
+        <h2 id="recs-heading" className="panel-title ts-title">후보 종목 스캔</h2>
+        <span className="panel-subtitle">
+          {isUpdating ? '시장 스캔 중…' : `${recommendations.length}개 종목`}
+        </span>
       </div>
 
       {isUpdating ? (
-        <div className="updating-state">
-          <div className="spinner-large"></div>
-          <p>🤖 AI is analyzing market conditions...</p>
-          <p className="hint">This may take 10-30 seconds. Check backend logs for details.</p>
+        <div className="empty-block">
+          <p className="empty-title">거래대금·스프레드·상대강도 스캔 중</p>
+          <p className="empty-desc">잠시 후 상위 후보 종목이 갱신됩니다.</p>
         </div>
       ) : recommendations.length === 0 ? (
-        <p className="empty-state">No recommendations yet. Click "Update Recommendations" to analyze coins.</p>
+        <div className="empty-block">
+          <p className="empty-title">표시할 후보 종목이 없습니다</p>
+          <p className="empty-desc">운용 제어에서 후보 종목 새로고침을 실행하세요.</p>
+        </div>
       ) : (
-        <div className="recommendations-grid">
+        <div className="rec-list">
           {recommendations.map((rec: any, idx: number) => {
             const isActive = activeTickers.includes(rec.ticker);
+            const price = rec.current_price != null ? Number(rec.current_price) : null;
+            const score = rec.score != null ? Number(rec.score) : null;
+            const rsi = rec.features?.rsi != null ? Number(rec.features.rsi) : null;
 
             return (
-              <div key={rec.ticker} className={`recommendation-item ${isActive ? 'active' : ''}`}>
-                <div className="rec-header">
-                  <span className="rank">#{idx + 1}</span>
-                  <strong>{rec.ticker}</strong>
-                  <span className={`badge ${rec.recommendation ? 'badge-success' : 'badge-warning'}`}>
-                    {rec.recommendation ? '✅ Buy' : '⚠️ Hold'}
+              <div key={rec.ticker} className={`rec-row ${isActive ? 'is-active' : ''}`}>
+                <div className="rec-row-top">
+                  <div className="rec-ticker-wrap">
+                    <span className="rec-rank tabular">#{idx + 1}</span>
+                    <span className="rec-ticker">{rec.ticker}</span>
+                    <span className={`rec-signal ${rec.recommendation ? 'is-buy' : 'is-hold'}`}>
+                      {rec.recommendation ? '진입 조건' : '관망'}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    disabled={toggleTickerMutation.isPending}
+                    onClick={() => toggleTickerMutation.mutate(rec.ticker)}
+                  >
+                    {isActive ? (
+                      <>
+                        <Minus size={13} strokeWidth={1.8} aria-hidden="true" />
+                        감시 해제
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={13} strokeWidth={1.8} aria-hidden="true" />
+                        감시 추가
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="rec-metrics-inline tabular">
+                  <span>
+                    현재가<strong>{price !== null ? `${price.toLocaleString('ko-KR')} 원` : '—'}</strong>
+                  </span>
+                  <span>
+                    점수<strong>{score !== null ? `${score.toFixed(1)}` : '—'}</strong>
+                  </span>
+                  <span>
+                    RSI<strong>{rsi !== null ? rsi.toFixed(1) : '—'}</strong>
                   </span>
                 </div>
-
-                <div className="rec-metrics">
-                  <div className="metric-item">
-                    <span className="label">Score</span>
-                    <span className="value">{rec.score.toFixed(1)}/100</span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="label">Confidence</span>
-                    <span className="value">ML OFF</span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="label">RSI</span>
-                    <span className="value">{rec.features?.rsi?.toFixed(1) ?? '—'}</span>
-                  </div>
-                </div>
-
-                {rec.current_price && (
-                  <div className="rec-price">
-                    <span className="label">Price</span>
-                    <span className="value">{rec.current_price.toLocaleString()} KRW</span>
-                  </div>
-                )}
-
-                <button
-                  className={`btn btn-sm ${isActive ? 'btn-danger' : 'btn-primary'}`}
-                  onClick={() => handleToggle(rec.ticker)}
-                >
-                  {isActive ? '🚫 Remove' : '➕ Add'}
-                </button>
               </div>
             );
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }
