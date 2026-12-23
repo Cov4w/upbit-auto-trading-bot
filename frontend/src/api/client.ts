@@ -5,24 +5,36 @@
 
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin);
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
-// Response Interceptor
-apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    console.error('API Error:', error.response?.data || error.message);
-    return Promise.reject(error);
+apiClient.interceptors.request.use(config => {
+  const token = localStorage.getItem('token');
+  if (token && !config.url?.startsWith('/api/auth/login')) config.headers.Authorization = 'Bearer ' + token;
+  return config;
+});
+
+apiClient.interceptors.response.use(response => response, error => {
+  const status = error.response?.status;
+  const data = error.response?.data;
+  if (status === 401 && error.config?.headers?.Authorization === 'Bearer ' + localStorage.getItem('token')) {
+    window.dispatchEvent(new Event('session-expired'));
   }
-);
+  const detail = data?.detail ?? data?.error;
+  error.message = Array.isArray(detail) ? detail.map(item => item.msg).join(', ') : detail || error.message;
+  if ([403,409,422].includes(status)) window.dispatchEvent(new CustomEvent('api-error',{detail:error.message}));
+  return Promise.reject(error);
+});
+
+function socket(url: string) {
+  const ws = new WebSocket(url);
+  ws.addEventListener('open', () => ws.send(JSON.stringify({type:'auth',token:localStorage.getItem('token')})));
+  return ws;
+}
 
 // API Methods
 export const api = {
@@ -39,6 +51,7 @@ export const api = {
 
   // Data
   data: {
+    equity: () => apiClient.get('/api/data/equity'),
     getBalance: () => apiClient.get('/api/data/balance'),
     getHistory: (page = 1, pageSize = 20, status?: string) =>
       apiClient.get('/api/data/history', { params: { page, page_size: pageSize, status } }),
@@ -53,11 +66,11 @@ export const api = {
   ws: {
     connectLive: () => {
       const wsUrl = API_BASE_URL.replace('http', 'ws') + '/ws/live';
-      return new WebSocket(wsUrl);
+      return socket(wsUrl);
     },
     connectLogs: () => {
       const wsUrl = API_BASE_URL.replace('http', 'ws') + '/ws/logs';
-      return new WebSocket(wsUrl);
+      return socket(wsUrl);
     },
   },
 };

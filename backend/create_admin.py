@@ -7,9 +7,14 @@ Usage:
     python create_admin.py
 """
 
-from core.database import user_db
-from core.auth import get_password_hash
 import sys
+from getpass import getpass
+from pathlib import Path
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from backend.core.auth import get_password_hash
+from backend.core.database import user_db
 
 
 def create_admin_user():
@@ -46,11 +51,11 @@ def create_admin_user():
 
     # Get password
     while True:
-        password = input("Password (min 6 characters): ").strip()
+        password = getpass("Password (min 6 characters): ").strip()
         if len(password) < 6:
             print("❌ Password must be at least 6 characters")
             continue
-        password_confirm = input("Confirm password: ").strip()
+        password_confirm = getpass("Confirm password: ").strip()
         if password != password_confirm:
             print("❌ Passwords do not match")
             continue
@@ -69,7 +74,7 @@ def create_admin_user():
             email=email,
             hashed_password=hashed_password,
             full_name=full_name,
-            is_admin=True
+            is_admin=True,
         )
 
         print("\n" + "=" * 60)
@@ -78,13 +83,13 @@ def create_admin_user():
         print(f"Username: {user['username']}")
         print(f"Email: {user['email']}")
         print(f"Full Name: {user.get('full_name', 'N/A')}")
-        print(f"Admin: Yes")
+        print("Admin: Yes")
         print("=" * 60)
         print("\nYou can now login with these credentials.")
 
         return 0
 
-    except Exception as e:
+    except (ValueError, OSError) as e:
         print(f"\n❌ Error creating admin user: {e}")
         return 1
 

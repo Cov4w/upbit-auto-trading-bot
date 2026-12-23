@@ -72,11 +72,11 @@ export default function RecommendationsList({
                   </div>
                   <div className="metric-item">
                     <span className="label">Confidence</span>
-                    <span className="value">{(rec.confidence * 100).toFixed(1)}%</span>
+                    <span className="value">ML OFF</span>
                   </div>
                   <div className="metric-item">
                     <span className="label">RSI</span>
-                    <span className="value">{rec.features.rsi.toFixed(1)}</span>
+                    <span className="value">{rec.features?.rsi?.toFixed(1) ?? '—'}</span>
                   </div>
                 </div>
 

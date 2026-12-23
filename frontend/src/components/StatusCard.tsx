@@ -21,13 +21,13 @@ export default function StatusCard({ status, positions }: StatusCardProps) {
         <div className="metric">
           <span className="label">상태</span>
           <span className={`value ${status.is_running ? 'running' : 'stopped'}`}>
-            {status.is_running ? '🟢 실행중' : '🔴 중지됨'}
+            {status.halt_state?.reason || status.lifecycle}
           </span>
         </div>
 
         <div className="metric">
-          <span className="label">모델 정확도</span>
-          <span className="value">{(status.model_accuracy * 100).toFixed(1)}%</span>
+          <span className="label">시장 레짐</span>
+          <span className="value">{status.regime}</span>
         </div>
 
         <div className="metric">
@@ -46,8 +46,8 @@ export default function StatusCard({ status, positions }: StatusCardProps) {
         </div>
 
         <div className="metric">
-          <span className="label">학습 데이터</span>
-          <span className="value">{status.total_learning_samples}</span>
+          <span className="label">전략 버전</span>
+          <span className="value">{status.strategy_version}</span>
         </div>
       </div>
 
@@ -60,7 +60,7 @@ export default function StatusCard({ status, positions }: StatusCardProps) {
               <div className="position-header">
                 <strong>{pos.ticker}</strong>
                 <span className={pos.profit_rate > 0 ? 'profit' : 'loss'}>
-                  {pos.profit_pct > 0 ? '+' : ''}{pos.profit_pct.toFixed(2)}%
+                  {pos.profit_pct > 0 ? '+' : ''}{pos.profit_pct?.toFixed(2) ?? '—'}%
                 </span>
               </div>
               <div className="position-details">

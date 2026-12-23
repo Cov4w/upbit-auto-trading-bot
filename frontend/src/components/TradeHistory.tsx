@@ -46,7 +46,6 @@ export default function TradeHistory() {
                   <th>Entry</th>
                   <th>Exit</th>
                   <th>P/L</th>
-                  <th>Conf</th>
                   <th>Result</th>
                 </tr>
               </thead>
@@ -57,11 +56,10 @@ export default function TradeHistory() {
                     <td>{trade.entry_price.toLocaleString()}</td>
                     <td>{trade.exit_price?.toLocaleString() || 'N/A'}</td>
                     <td className={trade.profit_rate && trade.profit_rate > 0 ? 'profit' : 'loss'}>
-                      {trade.profit_rate
+                      {trade.profit_rate != null
                         ? `${trade.profit_rate > 0 ? '+' : ''}${(trade.profit_rate * 100).toFixed(2)}%`
                         : 'N/A'}
                     </td>
-                    <td>{(trade.model_confidence * 100).toFixed(0)}%</td>
                     <td>
                       {trade.is_profitable !== null ? (
                         <span className={`badge ${trade.is_profitable ? 'badge-success' : 'badge-danger'}`}>

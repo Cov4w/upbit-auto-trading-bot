@@ -4,34 +4,43 @@ Authentication Utilities
 JWT token generation/validation and password hashing utilities.
 """
 
-from datetime import datetime, timedelta
-from typing import Optional
-from jose import JWTError, jwt
-from passlib.context import CryptContext
 import logging
+import secrets
+from datetime import UTC, datetime, timedelta
+
+import bcrypt
+from jose import JWTError, jwt
+
+from backend.config import settings
 
 logger = logging.getLogger(__name__)
 
 # JWT Configuration
-SECRET_KEY = "your-secret-key-change-this-in-production-use-env-variable"  # TODO: Move to .env
+SECRET_KEY = settings.jwt_secret_key.get_secret_value()
+if len(SECRET_KEY) < 32:
+    if settings.app_env != "development" or settings.trading_mode == "live":
+        raise RuntimeError("JWT_SECRET_KEY requires 32+ characters")
+    logger.warning("Development-only ephemeral session key")
+    SECRET_KEY = secrets.token_urlsafe(48)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
 
 # Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash"""
-    return pwd_context.verify(plain_password, hashed_password)
+    return len(plain_password.encode()) <= 72 and bcrypt.checkpw(
+        plain_password.encode(), hashed_password.encode()
+    )
 
 
 def get_password_hash(password: str) -> str:
     """Hash a password"""
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """
     Create JWT access token
 
@@ -44,16 +53,16 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     """
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.now(UTC) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
 
-def decode_access_token(token: str) -> Optional[dict]:
+def decode_access_token(token: str) -> dict | None:
     """
     Decode and validate JWT token
 
@@ -71,7 +80,7 @@ def decode_access_token(token: str) -> Optional[dict]:
         return None
 
 
-def validate_token(token: str) -> Optional[str]:
+def validate_token(token: str) -> str | None:
     """
     Validate token and return username if valid
 
