@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import '../styles/login.css';
 
+const allowRegistration = import.meta.env.VITE_ALLOW_PUBLIC_REGISTRATION === 'true';
 const Login: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
@@ -25,7 +26,7 @@ const Login: React.FC = () => {
         await register(username, email, password, fullName || undefined);
       }
     } catch (err: any) {
-      setError(err.response?.data?.detail || err.message || 'Authentication failed');
+      setError(err.message || 'Authentication failed');
     } finally {
       setLoading(false);
     }
@@ -52,6 +53,7 @@ const Login: React.FC = () => {
             Login
           </button>
           <button
+            hidden={!allowRegistration}
             className={`tab ${!isLogin ? 'active' : ''}`}
             onClick={() => setIsLogin(false)}
           >
@@ -123,7 +125,7 @@ const Login: React.FC = () => {
           </button>
         </form>
 
-        <div className="login-footer">
+        <div hidden={!allowRegistration} className="login-footer">
           {isLogin ? (
             <p>
               Don't have an account?{' '}

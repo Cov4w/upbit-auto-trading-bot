@@ -39,7 +39,7 @@ export default function CurrentPositions() {
                 <div className="position-header">
                   <h3>{pos.ticker}</h3>
                   <span className={`profit-badge ${profitClass}`}>
-                    {pos.profit_pct > 0 ? '+' : ''}{pos.profit_pct.toFixed(2)}%
+                    {pos.profit_pct > 0 ? '+' : ''}{pos.profit_pct?.toFixed(2) ?? '—'}%
                   </span>
                 </div>
 

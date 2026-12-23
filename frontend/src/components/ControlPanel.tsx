@@ -4,6 +4,7 @@
  */
 
 interface ControlPanelProps {
+  locked: boolean;
   isRunning: boolean;
   onStart: () => void;
   onStop: () => void;
@@ -13,7 +14,7 @@ interface ControlPanelProps {
 }
 
 export default function ControlPanel({
-  isRunning,
+  locked, isRunning,
   onStart,
   onStop,
   onUpdateRecommendations,
@@ -62,7 +63,7 @@ export default function ControlPanel({
         <button
           className={`btn ${isRunning ? 'btn-secondary' : 'btn-primary'}`}
           onClick={onStart}
-          disabled={isRunning}
+          disabled={isRunning || locked}
         >
           ▶️ 봇 시작
         </button>
@@ -77,14 +78,14 @@ export default function ControlPanel({
 
         <button
           className="btn btn-info"
-          onClick={onUpdateRecommendations}
+          disabled={!isRunning} onClick={onUpdateRecommendations}
         >
           🔄 추천 업데이트
         </button>
 
         <button
           className="btn btn-warning"
-          onClick={onRetrain}
+          disabled onClick={onRetrain}
         >
           🎓 AI 재학습
         </button>

@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import axios from 'axios';
+import { apiClient } from '../api/client';
+import { useQueryClient } from '@tanstack/react-query';
 
-const API_URL = 'http://localhost:8000/api/auth';
+const API_URL = '/api/auth';
 
 interface User {
   id: number;
@@ -31,27 +32,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Load token and user from localStorage on mount
+  const query = useQueryClient();
+  const logout = React.useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
+    query.clear();
+  }, [query]);
+
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
-
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
-      // Set default axios header
-      axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
-    }
-
-    setLoading(false);
-  }, []);
+    let active = true;
+    window.addEventListener('session-expired', logout);
+    const stored = localStorage.getItem('token');
+    if (!stored) setLoading(false);
+    else apiClient.get('/api/auth/me').then(({data}) => {
+      if (active && stored === localStorage.getItem('token')) {
+        setToken(stored);
+        setUser(data);
+      }
+    }).catch(() => { if(active) logout(); }).finally(() => { if(active) setLoading(false); });
+    return () => { active = false; window.removeEventListener('session-expired', logout); };
+  }, [logout]);
 
   const login = async (username: string, password: string) => {
     const formData = new FormData();
     formData.append('username', username);
     formData.append('password', password);
 
-    const response = await axios.post(`${API_URL}/login`, formData);
+    const response = await apiClient.post(`${API_URL}/login`, formData);
     const { user: userData, token: tokenData } = response.data;
 
     setUser(userData);
@@ -61,8 +70,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('token', tokenData.access_token);
     localStorage.setItem('user', JSON.stringify(userData));
 
-    // Set default axios header
-    axios.defaults.headers.common['Authorization'] = `Bearer ${tokenData.access_token}`;
   };
 
   const register = async (
@@ -71,7 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     password: string,
     fullName?: string
   ) => {
-    const response = await axios.post(`${API_URL}/register`, {
+    const response = await apiClient.post(`${API_URL}/register`, {
       username,
       email,
       password,
@@ -87,16 +94,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('token', tokenData.access_token);
     localStorage.setItem('user', JSON.stringify(userData));
 
-    // Set default axios header
-    axios.defaults.headers.common['Authorization'] = `Bearer ${tokenData.access_token}`;
-  };
-
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    delete axios.defaults.headers.common['Authorization'];
   };
 
   return (

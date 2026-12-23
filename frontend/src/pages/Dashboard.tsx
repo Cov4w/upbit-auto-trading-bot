@@ -12,7 +12,8 @@ import StatusCard from '../components/StatusCard';
 import ControlPanel from '../components/ControlPanel';
 import TradeHistory from '../components/TradeHistory';
 import RecommendationsList from '../components/RecommendationsList';
-import ModelPerformance from '../components/ModelPerformance';
+import {lazy,Suspense} from 'react';
+const ModelPerformance = lazy(() => import('../components/ModelPerformance'));
 import CurrentPositions from '../components/CurrentPositions';
 import TradingSettings from '../components/TradingSettings';
 import '../styles/dashboard.css';
@@ -109,6 +110,12 @@ export default function Dashboard() {
     return () => clearInterval(timer);
   }, []);
 
+  const [apiError,setApiError] = useState('');
+  useEffect(() => {
+    const handle = (e: Event) => setApiError((e as CustomEvent).detail);
+    window.addEventListener('api-error',handle);
+    return () => window.removeEventListener('api-error',handle);
+  }, []);
   // WebSocket 연결 (탭 전환 시에도 안정적 유지)
   useEffect(() => {
     let ws: WebSocket | null = null;
@@ -150,7 +157,7 @@ export default function Dashboard() {
 
         ws.onopen = () => {
           console.log('WebSocket connected');
-          setWsConnected(true);
+
           reconnectAttempts = 0; // 연결 성공 시 재시도 횟수 리셋
 
           // Ping 전송 (keep-alive) - 30초마다 (백그라운드 탭에서도 동작하도록)
@@ -171,6 +178,8 @@ export default function Dashboard() {
             }
 
             if (message.type === 'update' || message.type === 'status') {
+              setWsConnected(true);
+              queryClient.setQueryData(['botStatus'],message.data.status ?? message.data);
               queryClient.invalidateQueries({
                 queryKey: ['botStatus'],
                 refetchType: 'none'
@@ -186,6 +195,10 @@ export default function Dashboard() {
         };
 
         ws.onclose = (event) => {
+          if ([4401,4403].includes(event.code)) {
+            isUnmounting = true;
+            if (event.code === 4401) window.dispatchEvent(new Event('session-expired'));
+          }
           // 정상 종료(1000)나 탭 숨김 상태에서는 로깅 최소화
           if (event.code !== 1000 && !isTabHidden) {
             console.log(`WebSocket disconnected (code: ${event.code})`);
@@ -262,7 +275,8 @@ export default function Dashboard() {
     <div className="dashboard">
       {/* Header */}
       <header className="dashboard-header">
-        <h1>🤖 Self-Evolving Trading System</h1>
+        <h1>Stage A · {statusData?.trading_mode?.toUpperCase() ?? '연결 중'}</h1>
+          {apiError && <button role="alert" onClick={() => setApiError('')}>{apiError} ×</button>}
         <div className="header-status">
           <span className="user-info">
             👤 {user?.username || user?.email}
@@ -285,6 +299,7 @@ export default function Dashboard() {
         {/* Left Column - Controls & Status */}
         <div className="column left-column">
           <ControlPanel
+            locked={!statusData || !!statusData.halt_state || statusData.lifecycle !== "STOPPED"}
             isRunning={statusData?.is_running || false}
             onStart={handleStartBot}
             onStop={handleStopBot}
@@ -303,7 +318,7 @@ export default function Dashboard() {
 
         {/* Center Column - Performance & Positions */}
         <div className="column center-column">
-          <ModelPerformance />
+          <Suspense fallback={<p>순자산 불러오는 중…</p>}><ModelPerformance /></Suspense>
 
           <CurrentPositions />
         </div>

@@ -8,6 +8,7 @@ import './App.css';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      retry: false,
       refetchInterval: 5000, // 5초마다 자동 갱신
       staleTime: 3000,
     },
@@ -17,15 +18,15 @@ const queryClient = new QueryClient({
 function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <QueryClientProvider client={queryClient}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
           <div className="App">
             <ProtectedRoute>
               <Dashboard />
             </ProtectedRoute>
           </div>
-        </QueryClientProvider>
-      </AuthProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     </ThemeProvider>
   );
 }
