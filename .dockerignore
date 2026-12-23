@@ -71,3 +71,7 @@ coverage/
 docker-compose.override.yml
 Dockerfile*
 .dockerignore
+
+.venv/
+backend/data/
+data/

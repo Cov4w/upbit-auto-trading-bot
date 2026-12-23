@@ -56,3 +56,12 @@ diagnose*.py
 *_UPDATE.md
 *_SYSTEM.md
 RUN.md
+
+!backend/tests/test_*.py
+.venv/
+data/*.db*
+data/*.lock
+
+backend/data/*.db*
+data/*.json
+.ruff_cache/
