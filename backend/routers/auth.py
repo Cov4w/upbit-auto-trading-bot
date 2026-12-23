@@ -4,19 +4,27 @@ Authentication Router
 Handles user registration, login, and profile management.
 """
 
-from fastapi import APIRouter, HTTPException, Depends, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from typing import Optional
 import logging
+from typing import Annotated
 
-from models.schemas import (
-    UserCreate, UserLogin, User, Token, UserWithToken,
-    SuccessResponse, ErrorResponse
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+
+from backend.config import settings
+from backend.core.auth import (
+    create_access_token,
+    get_password_hash,
+    validate_token,
+    verify_password,
 )
-from core.database import user_db
-from core.auth import (
-    verify_password, get_password_hash, create_access_token,
-    validate_token
+from backend.core.database import user_db
+from backend.models.schemas import (
+    SuccessResponse,
+    Token,
+    User,
+    UserCreate,
+    UserLogin,
+    UserWithToken,
 )
 
 logger = logging.getLogger(__name__)
@@ -27,7 +35,7 @@ router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
-async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> User:
     """
     Dependency to get current authenticated user from token
 
@@ -51,19 +59,36 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
     # Check if user is active
     if not user_dict.get("is_active", False):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is deactivated"
+            status_code=status.HTTP_403_FORBIDDEN, detail="User account is deactivated"
         )
 
     return User(**user_dict)
 
 
-async def get_current_active_user(current_user: User = Depends(get_current_user)) -> User:
+async def get_current_active_user(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> User:
     """Get current active user (alias for get_current_user)"""
     return current_user
 
 
-@router.post("/register", response_model=UserWithToken, status_code=status.HTTP_201_CREATED)
+def require_admin(user: Annotated[User, Depends(get_current_user)]):
+    if not user.is_admin:
+        raise HTTPException(403, "Administrator required")
+    return user
+
+
+def registration_enabled():
+    if not settings.allow_public_registration:
+        raise HTTPException(403, "Registration disabled")
+
+
+@router.post(
+    "/register",
+    dependencies=[Depends(registration_enabled)],
+    response_model=UserWithToken,
+    status_code=status.HTTP_201_CREATED,
+)
 async def register(user: UserCreate):
     """
     Register a new user
@@ -82,13 +107,13 @@ async def register(user: UserCreate):
         if user_db.get_user_by_username(user.username):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Username already registered"
+                detail="Username already registered",
             )
 
         if user_db.get_user_by_email(user.email):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered"
+                detail="Email already registered",
             )
 
         # Hash password and create user
@@ -97,7 +122,7 @@ async def register(user: UserCreate):
             username=user.username,
             email=user.email,
             hashed_password=hashed_password,
-            full_name=user.full_name
+            full_name=user.full_name,
         )
 
         # Generate token
@@ -107,18 +132,15 @@ async def register(user: UserCreate):
 
         return UserWithToken(
             user=User(**user_dict),
-            token=Token(access_token=access_token, token_type="bearer")
+            token=Token(access_token=access_token, token_type="bearer"),
         )
 
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.post("/login", response_model=UserWithToken)
-async def login(form_data: OAuth2PasswordRequestForm = Depends()):
+async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
     """
     Login with username and password
 
@@ -152,8 +174,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
     # Check if user is active
     if not user_dict.get("is_active", False):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is deactivated"
+            status_code=status.HTTP_403_FORBIDDEN, detail="User account is deactivated"
         )
 
     # Update last login
@@ -169,7 +190,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
 
     return UserWithToken(
         user=User(**user_dict),
-        token=Token(access_token=access_token, token_type="bearer")
+        token=Token(access_token=access_token, token_type="bearer"),
     )
 
 
@@ -186,16 +207,17 @@ async def login_json(credentials: UserLogin):
     """
     user_dict = user_db.get_user_by_username(credentials.username)
 
-    if not user_dict or not verify_password(credentials.password, user_dict["hashed_password"]):
+    if not user_dict or not verify_password(
+        credentials.password, user_dict["hashed_password"]
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password"
+            detail="Incorrect username or password",
         )
 
     if not user_dict.get("is_active", False):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is deactivated"
+            status_code=status.HTTP_403_FORBIDDEN, detail="User account is deactivated"
         )
 
     user_db.update_last_login(credentials.username)
@@ -207,12 +229,12 @@ async def login_json(credentials: UserLogin):
 
     return UserWithToken(
         user=User(**user_dict),
-        token=Token(access_token=access_token, token_type="bearer")
+        token=Token(access_token=access_token, token_type="bearer"),
     )
 
 
 @router.get("/me", response_model=User)
-async def get_profile(current_user: User = Depends(get_current_user)):
+async def get_profile(current_user: Annotated[User, Depends(get_current_user)]):
     """
     Get current user profile
 
@@ -223,7 +245,9 @@ async def get_profile(current_user: User = Depends(get_current_user)):
 
 
 @router.get("/verify")
-async def verify_token_endpoint(current_user: User = Depends(get_current_user)):
+async def verify_token_endpoint(
+    current_user: Annotated[User, Depends(get_current_user)],
+):
     """
     Verify if token is valid
 
@@ -231,7 +255,5 @@ async def verify_token_endpoint(current_user: User = Depends(get_current_user)):
         Success message if token is valid
     """
     return SuccessResponse(
-        success=True,
-        message="Token is valid",
-        data={"username": current_user.username}
+        success=True, message="Token is valid", data={"username": current_user.username}
     )
