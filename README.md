@@ -646,7 +646,7 @@ MIT License - 자유롭게 사용, 수정, 배포 가능
 5. Create a Pull Request
 
 ### Support
-- Email: covachoi708@gmail.com
+- Issues: GitHub Issues
 - Discord: (추가 예정)
 
 ---

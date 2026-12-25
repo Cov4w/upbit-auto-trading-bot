@@ -25,14 +25,14 @@ PROJECT_ROOT = get_project_root()
 
 경로 수정:
 - **Before**: `models/xgb_model.pkl` (상대 경로)
-- **After**: `/Users/cov4/bitThumb_std/models/xgb_model.pkl` (절대 경로)
+- **After**: `<project-root>/models/xgb_model.pkl` (절대 경로)
 
 ---
 
 ## ✅ 확인 결과
 
 ```bash
-모델 경로: /Users/cov4/bitThumb_std/models/xgb_model.pkl
+모델 경로: <project-root>/models/xgb_model.pkl
 모델 로드됨: True
 Accuracy: 50.00%
 Scaler loaded (Feature Normalization enabled)
@@ -75,7 +75,7 @@ bitThumb_std/
 
 ### 로드 로그
 ```
-INFO - 📂 Model loaded from /Users/cov4/bitThumb_std/models/xgb_model.pkl
+INFO - 📂 Model loaded from <project-root>/models/xgb_model.pkl
 INFO -    Accuracy: 50.00%
 INFO -    ✅ Scaler loaded (Feature Normalization enabled)
 INFO - ✅ ModelLearner initialized

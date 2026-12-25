@@ -147,7 +147,7 @@ def test_feature_integration():
     for check in checks:
         print(f"\n🔍 {check['feature']}")
 
-        file_path = os.path.join("/Users/cov4/bitThumb_std", check['file'])
+        file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), check['file'])
 
         if os.path.exists(file_path):
             with open(file_path, 'r') as f:
@@ -173,7 +173,7 @@ def test_ui_integration():
 
     import os
 
-    frontend_file = "/Users/cov4/bitThumb_std/frontend/src/components/TradingSettings.tsx"
+    frontend_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend/src/components/TradingSettings.tsx")
 
     if os.path.exists(frontend_file):
         with open(frontend_file, 'r') as f:

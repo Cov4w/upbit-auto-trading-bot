@@ -160,7 +160,7 @@ weight = max(0.1, exp(-0.02 * days_old))
 
 ### 1. 백엔드 재시작 (필수)
 ```bash
-cd /Users/cov4/bitThumb_std/backend
+cd <project-root>/backend
 conda activate upBit
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```

@@ -216,7 +216,7 @@
 ### 🎯 재시작 명령어
 
 ```bash
-cd /Users/cov4/bitThumb_std/backend
+cd <project-root>/backend
 conda activate upBit
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
@@ -237,8 +237,8 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
    - Health Check: http://localhost:8000/api/health
 
 3. **로그인 테스트**
-   - Username: cov4
-   - Email: xormr4596@gmail.com
+   - Username: <admin-user>
+   - Email: <admin-email>
    - 로그인 후 대시보드 접근 확인
 
 ---

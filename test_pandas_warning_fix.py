@@ -12,7 +12,7 @@ import pandas as pd
 import numpy as np
 
 # 프로젝트 루트를 Python 경로에 추가
-sys.path.insert(0, '/Users/cov4/bitThumb_std/backend')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backend'))
 
 def test_model_learning():
     """모델 학습 시 경고 확인"""
